@@ -666,3 +666,12 @@ textarea {
         margin-top: -18px;
     }
 }
+
+/* Servicios destacados */
+.home-services {padding:32px 0;background:linear-gradient(135deg,#f8fbfa,#e3f1ef)}
+.service-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.service-tile {display:flex;flex-direction:column;gap:10px;padding:20px;background:white;border:1px solid #dce9e8;border-radius:18px;box-shadow:0 8px 25px #174f5610;color:#183d47;text-decoration:none;transition:transform .2s,box-shadow .2s}
+.service-tile h3 {font-size:1.15rem;margin:0;overflow-wrap:anywhere}.service-tile:hover {transform:translateY(-3px);box-shadow:0 14px 32px #174f5620}.service-tile span:last-child {margin-top:auto;color:#175c64;font-weight:700}.section-card[id]{scroll-margin-top:130px}
+@media(max-width:900px){.service-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.service-tile{padding:14px}.service-tile h3{font-size:1rem}}
+@media(max-width:350px){.service-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.service-tile{transition:none}.service-tile:hover{transform:none}}
