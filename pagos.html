@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dra. Michelle Cedeño | Pagos</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://www.paypal.com/sdk/js?client-id=BAAM5hDuzlWMwgX3oc9s140Y0juUjiMxhD7zYePWeZXYkFEuri2QhR5Lv3laDf9CbEFcb5SWy-E_9JC2gg&components=hosted-buttons&disable-funding=venmo&currency=USD"></script>
+</head>
+<body>
+    <header class="site-header">
+        <div class="container site-header__inner">
+            <a class="brand" href="index.html">
+                <span class="brand__mark" aria-label="Símbolo médico">⚕</span>
+                <span class="brand__text">
+                    <small>Gastroenterología</small>
+                    <strong>Dra. Michelle Cedeño</strong>
+                </span>
+            </a>
+            <nav class="nav">
+                <a href="index.html">Inicio</a>
+                <a href="servicios.html">Servicios</a>
+                <a href="catalogos.html">Catálogos</a>
+                <a class="active" href="pagos.html">Pagos</a>
+                <a href="agenda.html">Agenda</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="page-banner">
+        <div class="container">
+            <h1>Pago seguro</h1>
+            <p class="lead">Completa tu pago directamente en la plataforma protegida de PayPal.</p>
+        </div>
+    </main>
+
+    <section class="section">
+        <div class="container">
+            <div class="grid grid-2">
+                <article class="info-card">
+                    <span class="meta">Pago protegido</span>
+                    <h3>Compra segura con PayPal</h3>
+                    <p>El pago se procesa directamente en PayPal. Este sitio no solicita, visualiza ni almacena los datos de tu tarjeta.</p>
+                    <p class="note">Confirma con la doctora el servicio y el valor antes de completar el pago.</p>
+                </article>
+
+                <article class="form-card">
+                    <span class="meta">Pago en línea</span>
+                    <h3>Continuar con PayPal</h3>
+                    <p>Serás dirigido al proceso seguro de PayPal para completar el pago.</p>
+                    <div id="paypal-container-7KF56NKZ3VD3Q"></div>
+                    <noscript><p class="note">Activa JavaScript para usar el botón de pago de PayPal.</p></noscript>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>Los pagos son procesados de forma segura por PayPal.</p>
+        </div>
+    </footer>
+
+    <script>
+        paypal.HostedButtons({
+            hostedButtonId: "7KF56NKZ3VD3Q"
+        }).render("#paypal-container-7KF56NKZ3VD3Q");
+    </script>
+    <script src="site.js"></script>
+</body>
+</html>

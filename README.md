@@ -1,2 +1,2 @@
-# PAGINA-WEB-GASTROENTEROLOGIA
-Pagina web  para generar citas medicas y dar informacion a un sector e especifico.
+# Gastroenterologia
+Trabajo compartido para crear la pagina web sobre gastroenterologia.
