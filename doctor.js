@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 let token="",active=false;
 const notice=$("adminNotice");
-const linkedDate=new URLSearchParams(location.search).get("date");$("adminDate").value=/^\d{4}-\d{2}-\d{2}$/.test(linkedDate||"")?linkedDate:todayEC();$("blockTime").replaceChildren(...slots.map(t=>new Option(t,t)));
+const params=new URLSearchParams(location.search),linkedDate=params.get("date"),linkedBooking=params.get("booking");let openedLinkedBooking=false;$("adminDate").value=/^\d{4}-\d{2}-\d{2}$/.test(linkedDate||"")?linkedDate:todayEC();$("blockTime").replaceChildren(...slots.map(t=>new Option(t,t)));
 if(demo){notice.textContent="Demostración: datos completamente ficticios de este navegador. No es la agenda clínica real.";$("doctorLogin").hidden=true;$("demoLogin").hidden=false;$("demoLogin").onclick=()=>openPanel()}
 else if(!configured){notice.textContent="El acceso privado estará disponible después de conectar el servidor seguro. ";const a=element("a","Abrir ejemplo sin datos reales");a.href="consulta-privada.html?demo=1";notice.append(a);$("loginBtn").disabled=true}
 $("doctorLogin").onsubmit=async e=>{e.preventDefault();$("loginBtn").disabled=true;try{const data=await api("login",{key:$("doctorKey").value,pin:$("doctorPin").value});token=data.token;e.target.reset();openPanel()}catch(e){status("loginStatus",e.message,"error")}finally{$("loginBtn").disabled=false}};
@@ -18,12 +18,13 @@ async function loadList(){
   if(!active||date!==$("adminDate").value)return;
   $("adminStatus").textContent=rows.length?rows.length+" registros · "+dayLabel(date):"No hay citas registradas para esta fecha.";
   rows.sort((a,b)=>a.time.localeCompare(b.time)).forEach(r=>{
-   const item=element("article",undefined,"appointment-item");
+   const item=element("article",undefined,"appointment-item");if(r.id===linkedBooking){item.id="linked-booking";item.style.outline="2px solid #478c7b";}
    const time=element("div",r.time,"appt-time");const info=element("div");info.append(element("h3",r.state==="blocked"?"Horario bloqueado":r.name||"Reserva"),element("p",r.state==="blocked"?"No disponible para pacientes":[r.service,r.location,r.type].filter(Boolean).join(" · ")));
    const labels={confirmed:"Confirmada",cash_pending:"Reserva · efectivo pendiente",held:"Pendiente de pago",checking:"Pago en revisión",blocked:"Bloqueado",expired:"Vencida",cancelled:"Cancelada"};info.append(element("p",labels[r.state]||r.state));if(r.state!=="blocked"){info.append(element("p",r.email||""),element("p",r.phone||""));if(r.price)info.append(element("p","Importe: USD "+r.price+" · "+(r.paymentMethod==="cash"?"Efectivo":r.paymentMethod==="card"?"Tarjeta vía PayPal":"PayPal")));if(r.receipt)info.append(receiptCard(r));if(r.notice)info.append(element("p","Avisos: "+r.notice))}
    item.append(time,info);
    if(r.state==="confirmed")item.append(calendarActions(r));else if(r.state==="cash_pending"){const actions=element("div",undefined,"cash-actions");const paid=element("button","Registrar efectivo recibido","small-btn");paid.onclick=()=>cashAction(r,false);const cancel=element("button","Cancelar y liberar horario","small-btn");cancel.onclick=()=>cashAction(r,true);actions.append(paid,cancel,calendarActions(r));item.append(actions)}else if(r.state==="blocked"){const b=element("button","Desbloquear","small-btn");b.onclick=()=>changeBlock("unblock",r.time);item.append(b)}list.append(item)
   });
+  if(!openedLinkedBooking&&document.getElementById("linked-booking")){openedLinkedBooking=true;document.getElementById("linked-booking").scrollIntoView({behavior:"smooth",block:"center"})}
  }catch(e){$("adminStatus").textContent=e.message;if(e.message.includes("Sesión"))logout()}
 }
 async function changeBlock(action,time){const date=$("adminDate").value;try{if(demo){await demoTransaction(()=>{const records=demoRecords();if(action==="block"){if(demoAvailability(date.slice(0,7))[date]?.find(r=>r.time===time)?.status!=="free")throw Error("Horario no disponible.");saveDemo([...records,{id:crypto.randomUUID(),date,time,state:"blocked"}])}else saveDemo(records.filter(r=>!(r.state==="blocked"&&r.date===date&&r.time===time)))})}else await api(action,{token,date,time});loadList()}catch(e){$("adminStatus").textContent=e.message}}

@@ -28,7 +28,7 @@ function start_(date,time){return new Date(date+'T'+time+':00-05:00')}
 function active_(r){return ['confirmed','cash_pending','blocked','checking'].includes(r.state)||(r.state==='held'&&r.expires>Date.now())}
 function isFree_(rows,date,time){return openDay_(date)&&slots_().includes(time)&&start_(date,time)>new Date()&&!rows.some(r=>r.date===date&&r.time===time&&active_(r))}
 function receipt_(r){return r.paymentStatus==='paid'&&r.capture?{reference:r.capture,amount:r.price,currency:'USD',paidAt:r.paidAt,channel:r.paymentMethod==='cash'?'Efectivo registrado por el consultorio':'PayPal',booking:r.id}:null}
-function publicAppointment_(r){return {id:r.id,date:r.date,time:r.time,location:r.location,service:r.service,type:r.type,state:r.state,paymentMethod:r.paymentMethod,paymentStatus:r.paymentStatus,price:r.price,receipt:receipt_(r),testMode:testMode_()}}
+function publicAppointment_(r){return {id:r.id,date:r.date,time:r.time,location:r.location,service:r.service,type:r.type,state:r.state,paymentMethod:r.paymentMethod,paymentStatus:r.paymentStatus,price:r.price,receipt:receipt_(r),notificationStatus:r.notificationStatus||'pending',testMode:testMode_()}}
 function price_(location){const p=prop_(location==='Consulta online'?'ONLINE_PRICE':'IN_PERSON_PRICE');return /^\d{1,5}\.\d{2}$/.test(p)&&Number(p)>0?p:''}
 function testMode_(){return prop_('DEPLOYMENT_MODE')==='test'}
 function paypalReady_(){const mode=prop_('PAYPAL_MODE');if(testMode_()?mode!=='sandbox':mode!=='live'||prop_('PAYPAL_LIVE_APPROVED')!=='true')return false;return Boolean(prop_('PAYPAL_CLIENT_ID')&&prop_('PAYPAL_CLIENT_SECRET')&&prop_('SITE_URL')&&prop_('PAYPAL_MERCHANT_ID'))}
@@ -121,29 +121,31 @@ function cashAction_(p,cancel){
  r.state='confirmed';r.paymentStatus='paid';r.capture='EF-'+uuid_();r.paidAt=new Date().toISOString();put_(r);return {appointment:publicAppointment_(r),notify:r}
 }
 function cancel_(p){const r=reservation_(p);if(r.state==='held'){r.state='cancelled';r.paymentStatus='not_paid';put_(r);return {state:'cancelled'}}if(r.state==='cancelled'||r.state==='expired')return {state:r.state};publicError_('La reserva requiere verificación. Contacta a la doctora.')}
+function appointmentLink_(r){return siteURL_()+'/consulta-privada.html?date='+encodeURIComponent(r.date)+'&booking='+encodeURIComponent(r.id)}
 function notify_(r){
- if(testMode_())return;
- let wa='WhatsApp no configurado',mail='correo no enviado';
+ if(testMode_())return 'test';
+ let wa='WhatsApp no configurado',mail='correo no enviado',notificationStatus='pending';
  try{
-  if(prop_('WA_TOKEN')&&prop_('WA_PHONE_ID')&&prop_('WA_GRAPH_VERSION')&&(prop_('WA_TEMPLATE')||prop_('WA_PAYMENT_TEMPLATE'))&&prop_('WA_LANGUAGE')&&prop_('DOCTOR_WHATSAPP')){
-   const link=siteURL_()+'/consulta-privada.html?date='+encodeURIComponent(r.date);
-   const summary=r.location+' · '+(r.paymentStatus==='paid'?'Pago verificado USD '+r.price+' · '+(r.paymentMethod==='cash'?'efectivo':'PayPal')+' · Ref. '+r.capture:'Reserva presencial · efectivo pendiente en consultorio');
-   const paymentTemplate=prop_('WA_PAYMENT_TEMPLATE');const parameters=[{type:'text',text:r.date},{type:'text',text:r.time}];if(paymentTemplate)parameters.push({type:'text',text:summary});parameters.push({type:'text',text:link});
+  if(prop_('WA_TOKEN')&&prop_('WA_PHONE_ID')&&prop_('WA_GRAPH_VERSION')&&prop_('WA_PAYMENT_TEMPLATE')&&prop_('WA_LANGUAGE')&&prop_('DOCTOR_WHATSAPP')){
+   const link=appointmentLink_(r);
+   const summary=r.location+' · '+(r.paymentStatus==='paid'?'Pago verificado USD '+r.price+' · '+(r.paymentMethod==='cash'?'efectivo':r.paymentMethod==='card'?'tarjeta vía PayPal':'PayPal')+' · Ref. '+r.capture:'Reserva presencial · efectivo pendiente en consultorio');
+   const paymentTemplate=prop_('WA_PAYMENT_TEMPLATE');const parameters=[{type:'text',text:r.date},{type:'text',text:r.time}];parameters.push({type:'text',text:summary});parameters.push({type:'text',text:link});
    if(!/^v\d+\.\d+$/.test(prop_('WA_GRAPH_VERSION'))||!/^\d+$/.test(prop_('WA_PHONE_ID')))fail_('WhatsApp config');
-   fetchJSON_('https://graph.facebook.com/'+prop_('WA_GRAPH_VERSION')+'/'+prop_('WA_PHONE_ID')+'/messages',{method:'post',contentType:'application/json',headers:{Authorization:'Bearer '+prop_('WA_TOKEN')},payload:JSON.stringify({messaging_product:'whatsapp',to:prop_('DOCTOR_WHATSAPP'),type:'template',template:{name:paymentTemplate||prop_('WA_TEMPLATE'),language:{code:prop_('WA_LANGUAGE')},components:[{type:'body',parameters}]}})});wa='WhatsApp aceptado por Meta (entrega no verificada)';
+   fetchJSON_('https://graph.facebook.com/'+prop_('WA_GRAPH_VERSION')+'/'+prop_('WA_PHONE_ID')+'/messages',{method:'post',contentType:'application/json',headers:{Authorization:'Bearer '+prop_('WA_TOKEN')},payload:JSON.stringify({messaging_product:'whatsapp',to:prop_('DOCTOR_WHATSAPP'),type:'template',template:{name:paymentTemplate,language:{code:prop_('WA_LANGUAGE')},components:[{type:'body',parameters}]}})});wa='WhatsApp aceptado por Meta (entrega no verificada)';notificationStatus='accepted';
   }
  }catch(e){wa='WhatsApp requiere revisión'}
  try{if(prop_('EMAIL_ENABLED')==='true'){
   const receipt=receipt_(r),details=receipt?'\nComprobante de registro: USD '+receipt.amount+' · '+receipt.channel+' · Ref. '+receipt.reference+' · '+receipt.paidAt:'\nEfectivo pendiente, paga en el consultorio.';
-  MailApp.sendEmail(r.email,r.paymentStatus==='paid'?'Cita confirmada':'Reserva presencial pendiente de pago','Tu cita: '+r.date+' a las '+r.time+' (hora Ecuador). '+r.location+'. '+details+'\nConfirma tu asistencia por WhatsApp: https://wa.me/593980277935. Llega o prepárate 10 minutos antes.');mail='correo al paciente enviado';
+  MailApp.sendEmail(r.email,r.paymentStatus==='paid'?'Cita confirmada':'Reserva presencial pendiente de pago','Tu cita: '+r.date+' a las '+r.time+' (hora Ecuador). '+r.location+'. '+details+'\nNo necesitas confirmar tu cita nuevamente. Llega o prepárate 10 minutos antes.');mail='correo al paciente enviado';
  }}catch(e){mail='correo al paciente requiere revisión'}
  try{if(prop_('DOCTOR_EMAIL')){
-  const receipt=receipt_(r),body='Cita: '+r.date+' '+r.time+' · '+r.location+' · '+r.service+' · '+r.type+'\n'+(receipt?'Pago recibido: USD '+receipt.amount+' · '+receipt.channel+' · Ref. '+receipt.reference+' · '+receipt.paidAt:'Efectivo pendiente de cobro.')+'\nVer detalles en la agenda privada: '+siteURL_()+'/consulta-privada.html?date='+encodeURIComponent(r.date);
+  const receipt=receipt_(r),body='Cita: '+r.date+' '+r.time+' · '+r.location+' · '+r.service+' · '+r.type+'\n'+(receipt?'Pago recibido: USD '+receipt.amount+' · '+receipt.channel+' · Ref. '+receipt.reference+' · '+receipt.paidAt:'Efectivo pendiente de cobro.')+'\nVer detalles en la agenda privada: '+appointmentLink_(r);
   const options={to:prop_('DOCTOR_EMAIL'),subject:receipt?'Cita y comprobante de pago':'Reserva presencial pendiente',body};
   if(receipt)options.attachments=[Utilities.newBlob('Registro interno de pago (no factura fiscal)\n'+body,'text/plain','comprobante-'+r.id+'.txt')];
   MailApp.sendEmail(options);mail+='; correo a doctora enviado';
  }}catch(e){mail+='; correo a doctora requiere revisión'}
- try{locked_(()=>{const latest=records_().find(x=>x.id===r.id);if(latest){latest.notice=wa+'; '+mail;put_(latest)}})}catch(e){}
+ try{locked_(()=>{const latest=records_().find(x=>x.id===r.id);if(latest){latest.notice=wa+'; '+mail;latest.notificationStatus=notificationStatus;put_(latest)}})}catch(e){}
+ return notificationStatus;
 }
 function doPost(e){return respond_(()=>{
  enabled_();const text=e.postData&&e.postData.contents;if(!text||text.length>5000)publicError_('Solicitud inválida.');
@@ -161,5 +163,5 @@ function doPost(e){return respond_(()=>{
   case 'cancelCash':return locked_(()=>cashAction_(p,true));
   default:publicError_('Solicitud inválida.');
  }
- if(result.notify){const r=result.notify;delete result.notify;notify_(r)}return result;
+ if(result.notify){const r=result.notify;delete result.notify;const notificationStatus=notify_(r);if(result.appointment)result.appointment.notificationStatus=notificationStatus}return result;
 })}

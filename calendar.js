@@ -19,7 +19,7 @@ function setNotice(text){mode.textContent=text;mode.hidden=!text}
 function updateStatus(){
  if(demo){setNotice("Demostración · Citas ficticias compartidas entre pestañas de este navegador; sin cobros ni mensajes.");const link=element("a"," Ver agenda privada de ejemplo.");link.href="consulta-privada.html?demo=1";mode.append(link)}
  else if(loading)setNotice("Consultando la disponibilidad del consultorio…");
- else if(!connected)setNotice("Reserva asistida por WhatsApp. Selecciona tu fecha y hora de preferencia para consultar disponibilidad directamente con la doctora.");
+ else if(!connected)setNotice("Solicitud asistida por WhatsApp. Por ahora el consultorio debe verificar la disponibilidad y proporcionar el enlace de pago; esta solicitud no reserva ni cobra automáticamente.");
  else if(paymentSettings.testMode)setNotice("Entorno de prueba · Sin pagos reales ni avisos.");
  else setNotice("");
 }
@@ -35,12 +35,13 @@ function updateSummary(){
  fieldsVisible(!demo&&!paymentSettings.testMode&&!assisted&&chosen&&hasMethod);
  let title="Selecciona el método de pago",copy="Paga después de elegir un turno. La agenda no solicita datos de tu tarjeta.";
  if(hasMethod){
-  if(cash){title="Efectivo en consultorio";copy=assisted?"Consulta disponibilidad por WhatsApp y confirma con el consultorio. Paga en efectivo y llega 10 minutos antes.":"La reserva bloquea el horario y queda pendiente de pago. El consultorio confirma el cobro cuando reciba el efectivo. Llega 10 minutos antes."}
-  else{title=method()==="card"?"Tarjeta de débito o crédito vía PayPal":"Pago por PayPal";const price=online?paymentSettings.onlinePrice:paymentSettings.inPersonPrice;copy=demo?"Pago de prueba sin dinero real.":assisted?"Consulta disponibilidad y solicita el enlace de pago al consultorio.":("Total anticipado: USD "+price+". Se confirma cuando se verifica el pago.");if(method()==="card")copy+=" La opción de tarjeta depende de la disponibilidad de PayPal."}
+  if(cash){title="Efectivo en consultorio";copy=assisted?"Solicita el horario por WhatsApp. Paga en efectivo en el consultorio y llega 10 minutos antes.":"La reserva bloquea el horario y queda pendiente de pago. Llega 10 minutos antes y paga en el consultorio."}
+  else{title=method()==="card"?"Tarjeta de débito o crédito vía PayPal":"Pago por PayPal";const price=online?paymentSettings.onlinePrice:paymentSettings.inPersonPrice;copy=demo?"Importe ficticio: USD "+(online?"40.00":"50.00")+". No se cobrará dinero real.":assisted?"Consulta disponibilidad y solicita el enlace de pago al consultorio.":("Total anticipado: USD "+price+". La cita se registra automáticamente al verificar el pago.");if(method()==="card")copy+=" La opción de tarjeta depende de la disponibilidad de PayPal."}
  }
  $("paymentNote").replaceChildren(element("strong",title),element("p",copy));
  $("reserveBtn").disabled=!chosen||!hasMethod||submitting||finished;
- $("reserveBtn").textContent=assisted?"Consultar disponibilidad":cash?"Revisar reserva en efectivo":"Revisar y continuar al pago";
+ if(hasMethod&&cash&&!assisted){const price=demo?"50.00":paymentSettings.inPersonPrice;copy="Importe "+(demo?"ficticio ":"")+"USD "+price+". "+copy;$("paymentNote").replaceChildren(element("strong",title),element("p",copy))}
+ $("reserveBtn").textContent=assisted?"Solicitar cita por WhatsApp":cash?"Reservar cita":demo?"Continuar al pago de prueba":"Reservar y pagar";
  document.querySelectorAll(".agenda-progress span").forEach((s,i)=>s.classList.toggle("current",i===(finished?3:!started?0:chosen?2:1)));
 
 }
@@ -78,7 +79,7 @@ $("preferredTime").addEventListener("input",e=>{selectedTime=e.target.value;upda
 function whatsAppLink(message,label){const a=element("a",label,"btn btn-primary");a.href=WA+"?text="+encodeURIComponent(message);a.target="_blank";a.rel="noopener noreferrer";a.referrerPolicy="no-referrer";return a}
 function instructionList(cash,assisted=false){
  const list=element("ol",undefined,"dialog-list");
- const lines=cash?(assisted?["Consulta si la fecha y hora están disponibles por WhatsApp.","Solicita que el consultorio reserve tu cita con pago en efectivo.","Acude 10 minutos antes. Paga en el consultorio; el cobro queda pendiente hasta que se registre."]:["Registra tu reserva sin pagar en línea. El turno se bloquea.","Confirma tu asistencia por WhatsApp. La cita queda pendiente de pago.","Llega 10 minutos antes. Paga en el consultorio; allí se registra el efectivo."]):(assisted?["Envía la solicitud de disponibilidad por WhatsApp.","Cuando confirmen el horario, solicita el enlace de PayPal y paga con PayPal o tarjeta, si está disponible.","Confirma el pago y tu asistencia en el mismo chat. Prepárate o llega 10 minutos antes."]:["El turno se bloquea durante 15 minutos antes de abrir PayPal.","Completa el pago por PayPal o tarjeta si PayPal la ofrece. La cita se confirma tras verificar el cobro.","Guarda el comprobante, confirma por WhatsApp y prepárate o llega 10 minutos antes."]);
+ const lines=cash?(assisted?["Consulta si la fecha y hora están disponibles por WhatsApp.","Solicita que el consultorio reserve tu cita con pago en efectivo.","Acude 10 minutos antes. Paga en el consultorio; el cobro queda pendiente hasta que se registre."]:["Registra tu reserva sin pagar en línea. El turno se bloquea.","La cita queda registrada con efectivo pendiente. Se notifica al consultorio automáticamente.","Llega 10 minutos antes. Paga en el consultorio; allí se registra el efectivo."]):(assisted?["Envía la solicitud de disponibilidad por WhatsApp.","Cuando confirmen el horario, solicita el enlace de PayPal y paga con PayPal o tarjeta, si está disponible.","Comparte el comprobante en el mismo chat para que el consultorio registre la cita. Prepárate o llega 10 minutos antes."]:["El turno se bloquea durante 15 minutos antes de abrir PayPal.","Completa el pago por PayPal o tarjeta si PayPal la ofrece. La cita se confirma tras verificar el cobro.","La cita y el comprobante se registran automáticamente; no necesitas confirmarla otra vez. Prepárate o llega 10 minutos antes."]);
  for(const line of lines)list.append(element("li",line));return list
 }
 function showDialog(title,summary,body,actions){
@@ -88,26 +89,25 @@ function closeDialog(){if(dialog.open)dialog.close()}
 $("dialogClose").onclick=closeDialog;
 function actionButton(label,fn,secondary=false){const b=element("button",label,"btn "+(secondary?"btn-secondary":"btn-primary"));b.type="button";b.onclick=fn;return b}
 $("instructionsBtn").onclick=()=>showDialog(onlineMode()?"Consulta en línea":"Consulta presencial",null,[instructionList(cashMode(),isAssisted())],[actionButton("Entendido",closeDialog)]);
-function confirmationMessage(r){const cash=r.paymentStatus==="pending_cash";return "Hola, doctora. Quisiera confirmar mi asistencia a la cita del "+dayLabel(r.date)+" a las "+r.time+" (hora de Ecuador), modalidad "+(r.location==="Consulta online"?"en línea":"presencial en Guayaquil")+". "+(cash?"Realizaré el pago en efectivo en el consultorio.":"El pago ya fue verificado. Puedo compartir mi comprobante de registro.")+" Llegaré o me prepararé 10 minutos antes. Gracias."}
 function requestMessage(r){return "Hola, doctora. Me gustaría consultar disponibilidad para "+(r.location==="Consulta online"?"una consulta en línea":"una cita presencial en Guayaquil")+" el "+dayLabel(r.date)+" a las "+r.time+" (hora Ecuador). Servicio solicitado: "+r.service+". "+(r.paymentMethod==="cash"?"Si está disponible, quisiera reservar y pagar en efectivo en el consultorio. Llegaré 10 minutos antes.":"Si el horario está disponible, ¿podría indicarme el valor y enviarme el enlace de PayPal para confirmar la cita?"+(r.paymentMethod==="card"?" Deseo pagar con tarjeta de débito o crédito, si está disponible.":""))+" Muchas gracias."}
 function showResult(r){
  finished=true;serviceFields.forEach(e=>e.disabled=true);$("checkAvailability").disabled=true;form.hidden=true;result.hidden=false;
  selected=r.date;selectedTime=r.time;const test=demo||paymentSettings.testMode||r.testMode,paid=r.paymentStatus==="paid",cash=r.paymentStatus==="pending_cash";
  if(availability[r.date]){const slot=availability[r.date].find(s=>s.time===r.time);if(slot)slot.status="busy"}render();
  const title=test?(paid?"Pago de prueba verificado":"Reserva ficticia · efectivo pendiente"):paid?"Cita confirmada · pago verificado":"Reserva registrada · pago pendiente";
- const message=test?"Datos ficticios. No se cobró ni se envió ningún aviso real.":cash?"El horario está reservado. Paga en efectivo en el consultorio y llega 10 minutos antes.": "Tu pago fue verificado. Confirma tu asistencia por WhatsApp y llega o prepárate 10 minutos antes.";
+ const message=test?"Datos ficticios. No se cobró ni se envió ningún aviso real.":cash?"El horario está reservado. Paga en efectivo en el consultorio y llega 10 minutos antes. No necesitas confirmar de nuevo.":"Tu pago fue verificado y tu cita quedó registrada. No necesitas confirmar de nuevo. Llega o prepárate 10 minutos antes.";
  result.replaceChildren(element("h3",title),element("p",dayLabel(r.date)+" · "+r.time),element("p",[r.service,r.location].filter(Boolean).join(" · ")),element("p",message));
- if(!test)result.append(whatsAppLink(confirmationMessage(r),"Confirmar asistencia por WhatsApp"));
+ if(!test)result.append(element("p",r.notificationStatus==="accepted"?"El servicio de WhatsApp aceptó el aviso para la doctora.":"Tu reserva permanece guardada. El aviso de WhatsApp está pendiente de verificación."));
  if(paid&&r.receipt)result.append(receiptCard(r));
  result.append(calendarActions(r));
  const restart=element("a","Volver a la agenda","btn btn-secondary");restart.href="agenda.html"+(demo?"?demo=1":"");result.append(restart);
  if(demo){const link=element("a","Ver la cita en la agenda privada de ejemplo","btn btn-primary");link.href="consulta-privada.html?demo=1&date="+encodeURIComponent(r.date);result.append(link)}
  $("selectionSummary").textContent=dayLabel(r.date)+" · "+r.time;document.querySelectorAll(".agenda-progress span").forEach((s,i)=>s.classList.toggle("current",i===3));
- showDialog(title,dayLabel(r.date)+" · "+r.time,[element("p",message)],test?[actionButton("Ver mi reserva",closeDialog)]:[whatsAppLink(confirmationMessage(r),"Confirmar asistencia por WhatsApp"),actionButton("Ver mi reserva",closeDialog,true)]);
+ closeDialog();result.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function assistedFlow(r){
- const cash=r.paymentMethod==="cash";
- showDialog("Consulta disponibilidad con la doctora",dayLabel(r.date)+" · "+r.time+" · "+r.location,[element("p",r.service),element("p","No se está reservando ni cobrando nada todavía. Envía la solicitud y espera a que el consultorio confirme el horario."),instructionList(cash,true)],[whatsAppLink(requestMessage(r),"Abrir WhatsApp y consultar"),actionButton("Cambiar fecha u hora",closeDialog,true)]);
+ // Sin backend no hay reserva ni pago verificable: enviar al chat, sin modal adicional.
+ const link=WA+"?text="+encodeURIComponent(requestMessage(r));location.assign(link);
 }
 async function submitReservation(payload){
  closeDialog();submitting=true;serviceFields.forEach(e=>e.disabled=true);$("checkAvailability").disabled=true;updateSummary();status("bookingStatus","Procesando…");
@@ -136,9 +136,7 @@ form.onsubmit=e=>{
  const payload={date:selected,time:selectedTime,location:$("modalidadPaciente").value,type:$("tipoConsultaPaciente").value,service:$("servicioPaciente").value,paymentMethod:method()};
  if(isAssisted()){assistedFlow(payload);return}
  Object.assign(payload,{name:$("nombrePaciente").value.trim(),email:$("correoPaciente").value.trim(),phone:$("telefonoPaciente").value.trim(),consent:paymentSettings.testMode||$("consentimientoPaciente").checked});
- const cash=payload.paymentMethod==="cash";
- const price=demo?(payload.location==="Consulta online"?"40.00":"50.00"):payload.location==="Consulta online"?paymentSettings.onlinePrice:paymentSettings.inPersonPrice;
- showDialog(cash?"Revisa tu reserva en efectivo":"Revisa tu cita antes de pagar",dayLabel(payload.date)+" · "+payload.time,[element("p",payload.service+" · USD "+price+(demo?" (importe ficticio)":"")),instructionList(cash,false)],[actionButton(cash?"Reservar con pago pendiente":demo?"Continuar al pago de prueba":"Continuar a PayPal",()=>submitReservation(payload)),actionButton("Volver",closeDialog,true)]);
+ submitReservation(payload);
 };
 async function checkoutReturn(){
  const q=new URLSearchParams(location.search),action=q.get("checkout");if(!action||demo||!configured)return;
