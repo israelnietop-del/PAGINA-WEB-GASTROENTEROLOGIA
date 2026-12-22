@@ -1,6 +1,6 @@
 # Activación de la agenda (cuenta de la doctora)
 
-La página estática no puede custodiar información médica ni confirmar pagos por sí sola. La versión pública queda cerrada a reservas reales hasta que se configure el servidor. El enlace `agenda.html?demo=1` usa únicamente registros ficticios de la pestaña (sessionStorage); no envía mensajes ni cobra. No introducir datos reales en esa versión. El panel de ejemplo es público y no contiene datos privados.
+La página estática no puede custodiar información médica ni confirmar pagos por sí sola. Hasta que se configure el servidor, la web admite solicitudes reales por WhatsApp: las fechas y horas son preferencias, no disponibilidad verificada. Para consultas en línea, el consultorio confirma el horario y comparte un enlace PayPal autorizado; el paciente confirma después del pago. No existe registro automático desde esta modalidad asistida. No solicitar pago presencial en la web. El enlace `agenda.html?demo=1` usa únicamente registros ficticios de la pestaña (sessionStorage); no envía mensajes ni cobra. No introducir datos reales en esa versión. El panel de ejemplo es público y no contiene datos privados.
 
 ## Configuración
 1. Desde la cuenta de Google administrada por la doctora, crear una hoja privada con pestaña **Reservas** y encabezado A1 **Registro JSON**. No compartirla con público, ni con el desarrollador si no debe ver citas.
@@ -24,4 +24,4 @@ Probar cancelación, expiración, aprobación, retorno doble y pérdida de conex
 
 ## WhatsApp de la doctora
 Configurar WA_TOKEN, WA_PHONE_ID, WA_GRAPH_VERSION (versión vigente), WA_TEMPLATE, WA_LANGUAGE y DOCTOR_WHATSAPP=593980277935 en propiedades privadas. Tener consentimiento de la destinataria y una plantilla de utilidad aprobada por Meta, con tres parámetros: fecha, hora y enlace al acceso privado. Ejemplo: "Nueva cita confirmada para {{1}} a las {{2}} (hora Ecuador). Revisa tu agenda privada: {{3}}". No enviar nombres, motivos o teléfonos de pacientes por WhatsApp. El enlace lleva a consulta-privada.html?date=YYYY-MM-DD y exige acceso antes de mostrar detalles. Verificar envío y recepción con una cita ficticia; la aceptación de Meta no implica entrega. Si un aviso falla, la cita permanece visible en el panel con estado del aviso; revisar manualmente.
-Sin credenciales de Meta no hay envío automático; un enlace wa.me por sí solo no envía mensajes.
+Sin credenciales de Meta no hay envío automático; un enlace wa.me abre WhatsApp para que el paciente envíe su mensaje. Las instrucciones de asistencia son llegar 10 minutos antes en presencial (pago en consultorio) y prepararse 10 minutos antes en línea (PayPal verificado antes de confirmar).

@@ -25,7 +25,7 @@ function openDay_(date){return inHorizon_(date)&&prop_('OPEN_DAYS').split(',').i
 function start_(date,time){return new Date(date+'T'+time+':00-05:00')}
 function active_(r){return ['confirmed','blocked','checking'].includes(r.state)||(r.state==='held'&&r.expires>Date.now())}
 function isFree_(rows,date,time){return openDay_(date)&&slots_().includes(time)&&start_(date,time)>new Date()&&!rows.some(r=>r.date===date&&r.time===time&&active_(r))}
-function publicAppointment_(r){return {id:r.id,date:r.date,time:r.time,location:r.location,state:r.state}}
+function publicAppointment_(r){return {id:r.id,date:r.date,time:r.time,location:r.location,state:r.state,testMode:testMode_()}}
 function price_(){const p=prop_('ONLINE_PRICE');return /^\d{1,5}\.\d{2}$/.test(p)&&Number(p)>0?p:''}
 function testMode_(){return prop_('DEPLOYMENT_MODE')==='test'}
 function onlineEnabled_(){const mode=prop_('PAYPAL_MODE');if(testMode_()?mode!=='sandbox':mode!=='live'||prop_('PAYPAL_LIVE_APPROVED')!=='true')return false;return Boolean(price_()&&prop_('PAYPAL_CLIENT_ID')&&prop_('PAYPAL_CLIENT_SECRET')&&prop_('PAYPAL_MODE')&&prop_('SITE_URL')&&prop_('PAYPAL_MERCHANT_ID'))}
@@ -110,7 +110,7 @@ function notify_(r){
    fetchJSON_('https://graph.facebook.com/'+prop_('WA_GRAPH_VERSION')+'/'+prop_('WA_PHONE_ID')+'/messages',{method:'post',contentType:'application/json',headers:{Authorization:'Bearer '+prop_('WA_TOKEN')},payload:JSON.stringify({messaging_product:'whatsapp',to:prop_('DOCTOR_WHATSAPP'),type:'template',template:{name:prop_('WA_TEMPLATE'),language:{code:prop_('WA_LANGUAGE')},components:[{type:'body',parameters:[{type:'text',text:r.date},{type:'text',text:r.time},{type:'text',text:link}]}]}})});wa='WhatsApp aceptado por Meta (entrega no verificada)';
   }
  }catch(e){wa='WhatsApp requiere revisión'}
- try{if(prop_('EMAIL_ENABLED')==='true'){MailApp.sendEmail(r.email,'Confirmación de cita','Tu cita fue confirmada para el '+r.date+' a las '+r.time+' (hora de Ecuador). Modalidad: '+r.location+'. Si necesitas cambios, contacta al consultorio.');mail='correo enviado'}}catch(e){mail='correo requiere revisión'}
+ try{if(prop_('EMAIL_ENABLED')==='true'){MailApp.sendEmail(r.email,'Confirmación de cita','Tu cita fue registrada para el '+r.date+' a las '+r.time+' (hora de Ecuador). Modalidad: '+r.location+'. '+(r.location==='Consulta online'?'Tu pago está verificado. Prepárate 10 minutos antes.':'Paga en el consultorio y llega 10 minutos antes.')+' Confirma tu asistencia por WhatsApp con el consultorio: https://wa.me/593980277935');mail='correo enviado'}}catch(e){mail='correo requiere revisión'}
  try{locked_(()=>{const latest=records_().find(x=>x.id===r.id);if(latest){latest.notice=wa+'; '+mail;put_(latest)}})}catch(e){}
 }
 function doPost(e){return respond_(()=>{

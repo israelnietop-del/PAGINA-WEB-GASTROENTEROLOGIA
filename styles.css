@@ -724,3 +724,27 @@ h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing
 @media(max-width:390px){.calendar-week,.calendar-days{gap:3px}.day{min-height:39px;font-size:.86rem}.calendar-card{padding:14px}.brand__text strong{font-size:17px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
 .form label.consent{display:grid;grid-template-columns:18px 1fr;align-items:start;font-weight:400;line-height:1.5}.booking-card #bookingResult{display:grid;gap:12px}.booking-card #bookingResult .btn{width:100%}.small-btn:disabled{opacity:.4;cursor:not-allowed}.icon-btn:disabled{opacity:.4;cursor:not-allowed}.appointment-list .small-btn{display:inline-flex;align-items:center;justify-content:center}
+
+/* Guía de reserva: instrucciones contextuales y confirmación explícita. */
+#bookingDetails{margin:0;padding:0;border:0;min-width:0;display:grid;gap:14px}
+#bookingDetails:disabled{opacity:.72}
+.step-hint{margin:0 0 18px;border-left:3px solid #aac2ae;padding:8px 12px;font-size:.85rem;color:var(--muted);line-height:1.5}
+.payment-instruction{padding:14px;border-radius:14px;background:#f1f5ef;border:1px solid #dce7d9;font-size:.9rem;line-height:1.55}
+.payment-instruction strong{color:var(--brand-dark);font-size:.93rem}
+.payment-instruction p{margin:5px 0 0;color:var(--muted)}
+.inline-help{justify-self:start;border:0;background:none;border-radius:4px;color:var(--brand-dark);text-decoration:underline;text-underline-offset:3px;padding:6px 0;font:inherit;font-size:.87rem;cursor:pointer}
+.inline-help:disabled{cursor:default}.preference-label{display:block;font-size:.9rem;font-weight:650;margin:16px 0 7px;color:var(--brand-dark)}
+#preferredTime{display:block;width:min(100%,235px);min-height:48px;border:1px solid #b9cdbb;border-radius:12px;padding:10px 14px;font:inherit;background:#fdfdfa;color:var(--text)}
+.patient-reminders{padding-left:19px;display:grid;gap:9px;color:var(--muted);line-height:1.5;font-size:.91rem;margin:14px 0 20px}
+.booking-dialog{border:1px solid #dce4dd;border-radius:24px;padding:clamp(18px,4vw,30px);width:min(92vw,490px);max-height:90dvh;overflow:auto;color:var(--text);background:#fffdfa;box-shadow:0 24px 80px #1b42374d}
+.booking-dialog[open]{animation:enter .23s ease-out}
+.booking-dialog::backdrop{background:#17362b75;backdrop-filter:blur(4px)}
+.dialog-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:12px}
+.dialog-close{font-size:1.4rem}
+.booking-dialog h2{font-size:clamp(1.65rem,4vw,2rem);margin:12px 0}
+.booking-dialog #dialogBody p{font-size:.94rem;line-height:1.55;color:var(--muted)}
+.dialog-list{list-style:none;counter-reset:step;margin:16px 0;padding:0;display:grid;gap:14px}
+.dialog-list li{counter-increment:step;position:relative;padding-left:39px;font-size:.95rem;line-height:1.55}
+.dialog-list li::before{content:counter(step);position:absolute;left:0;top:0;border-radius:50%;width:26px;height:26px;background:#e6efe5;color:var(--brand-dark);display:grid;place-items:center;font-size:.8rem;font-weight:700}
+.dialog-actions{display:grid;gap:10px;margin-top:24px}
+.dialog-actions .btn{width:100%;text-align:center;justify-content:center;white-space:normal}
