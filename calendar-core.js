@@ -9,13 +9,16 @@ function dayLabel(key){return new Intl.DateTimeFormat("es-EC",{timeZone:"UTC",we
 const demo = new URLSearchParams(location.search).get("demo")==="1";
 const configured = Boolean(window.BOOKING_API_URL);
 const slots = Array.from({length:18},(_,i)=>String(8+Math.floor(i/2)).padStart(2,"0")+":"+(i%2?"30":"00"));
-function demoRecords(){try{return JSON.parse(sessionStorage.getItem("demo-citas-v4")||"[]")}catch{return []}}
-function saveDemo(records){sessionStorage.setItem("demo-citas-v4",JSON.stringify(records))}
+const DEMO_KEY="demo-citas-v6";
+function demoRecords(){try{return JSON.parse(localStorage.getItem(DEMO_KEY)||"[]")}catch{return []}}
+function saveDemo(records){localStorage.setItem(DEMO_KEY,JSON.stringify(records))}
+function activeDemo(r){return ["confirmed","cash_pending","blocked","checking"].includes(r.state)||(r.state==="held"&&r.expires>Date.now())}
+function demoTransaction(fn){return navigator.locks?navigator.locks.request(DEMO_KEY,fn):Promise.resolve().then(fn)}
 function demoAvailability(month){
  const t=todayEC(), result={};
  for(let d=month+"-01";d.startsWith(month);d=addDays(d,1)){
   if(d<t||d>addDays(t,90)||dayDate(d).getUTCDay()===0){result[d]=[];continue}
-  result[d]=slots.map((time,i)=>({time,status:new Date(d+"T"+time+":00-05:00")<=new Date()?"closed":demoRecords().some(r=>r.date===d&&r.time===time) || (i+d.charCodeAt(9))%5===0?"busy":"free"}));
+  result[d]=slots.map((time,i)=>({time,status:new Date(d+"T"+time+":00-05:00")<=new Date()?"closed":demoRecords().some(r=>r.date===d&&r.time===time&&activeDemo(r)) || (i+d.charCodeAt(9))%5===0?"busy":"free"}));
  }
  return result;
 }
@@ -34,3 +37,8 @@ function status(id,text,type=""){const e=document.getElementById(id);e.textConte
 function calendarURL(r){const start=new Date(r.date+"T"+r.time+":00-05:00"),end=new Date(start.getTime()+1800000);const format=d=>d.toISOString().replace(/[-:]/g,"").replace(".000","");const u=new URL("https://calendar.google.com/calendar/render");Object.entries({action:"TEMPLATE",text:"Cita médica",dates:format(start)+"/"+format(end),ctz:TZ}).forEach(([k,v])=>u.searchParams.set(k,v));return u.href}
 function downloadICS(r){const start=new Date(r.date+"T"+r.time+":00-05:00"),end=new Date(start.getTime()+1800000),format=d=>d.toISOString().replace(/[-:]/g,"").replace(".000","");const content=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Agenda Clinica//ES","BEGIN:VEVENT","UID:"+r.id+"@agenda-medica","DTSTAMP:"+format(new Date()),"DTSTART:"+format(start),"DTEND:"+format(end),"SUMMARY:Cita médica","END:VEVENT","END:VCALENDAR",""].join("\r\n");const a=element("a");a.href=URL.createObjectURL(new Blob([content],{type:"text/calendar;charset=utf-8"}));a.download="cita-"+r.date+".ics";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
 function calendarActions(r){const wrap=element("div",undefined,"appt-actions");const a=element("a","Google Calendar","small-btn");a.href=calendarURL(r);a.target="_blank";a.rel="noopener noreferrer";const b=element("button","Apple / Outlook (.ics)","small-btn");b.type="button";b.onclick=()=>downloadICS(r);wrap.append(a,b);return wrap}
+function receiptCard(r){
+ const rec=r.receipt,wrap=element("div",undefined,"receipt-box");if(!rec)return wrap;
+ wrap.append(element("strong",r.testMode||demo?"Comprobante de prueba":"Comprobante de registro de pago"),element("p","USD "+rec.amount+" · "+rec.channel),element("p","Referencia: "+rec.reference),element("p","Fecha de pago: "+new Intl.DateTimeFormat("es-EC",{timeZone:TZ,dateStyle:"medium",timeStyle:"short"}).format(new Date(rec.paidAt))),element("p","Registro interno; no sustituye la factura fiscal."));
+ const b=element("button","Descargar comprobante (.txt)","small-btn");b.type="button";b.onclick=()=>{const body=["Dra. Michelle Cedeño",demo||r.testMode?"COMPROBANTE DE PRUEBA (sin cobro real)":"COMPROBANTE DE REGISTRO DE PAGO (no factura fiscal)","Cita: "+r.date+" "+r.time+" (Ecuador)","Modalidad: "+r.location,"Servicio: "+(r.service||"Consulta"),"Importe: USD "+rec.amount,"Canal: "+rec.channel,"Referencia: "+rec.reference,"Fecha de pago: "+rec.paidAt,"Reserva: "+rec.booking].join("\n");const a=element("a");a.href=URL.createObjectURL(new Blob([body],{type:"text/plain;charset=utf-8"}));a.download="comprobante-"+r.date+".txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};wrap.append(b);return wrap
+}

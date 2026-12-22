@@ -748,3 +748,7 @@ h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing
 .dialog-list li::before{content:counter(step);position:absolute;left:0;top:0;border-radius:50%;width:26px;height:26px;background:#e6efe5;color:var(--brand-dark);display:grid;place-items:center;font-size:.8rem;font-weight:700}
 .dialog-actions{display:grid;gap:10px;margin-top:24px}
 .dialog-actions .btn{width:100%;text-align:center;justify-content:center;white-space:normal}
+
+/* Servicio primero, calendario después; el pago depende de la modalidad. */
+.service-stage{margin-bottom:22px}.service-stage h2{margin-bottom:7px}.service-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:20px 0}.service-fields label{font-size:.86rem;font-weight:650;display:grid;gap:7px;color:var(--text)}.service-fields select{width:100%;min-height:46px;border:1px solid #cfdcd1;border-radius:11px;padding:10px;background:#fdfdfa;color:var(--text);font:inherit}.service-stage .btn{min-width:190px}.calendar-layout{scroll-margin-top:128px}.receipt-box{background:#edf3eb;border:1px solid #dbe7d8;border-radius:14px;padding:13px;margin:8px 0;overflow-wrap:anywhere}.receipt-box strong{color:var(--brand-dark)}.receipt-box p{margin:6px 0;font-size:.86rem;line-height:1.5}.receipt-box .small-btn{width:100%;margin-top:7px}.cash-actions{display:grid;gap:7px}.cash-actions .small-btn{text-align:center}
+@media(max-width:750px){.service-fields{grid-template-columns:1fr}.service-stage .btn{width:100%}}

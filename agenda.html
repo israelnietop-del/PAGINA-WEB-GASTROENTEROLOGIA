@@ -4,7 +4,7 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agenda tu cita | Dra. Michelle Cedeño</title>
 <meta name="description" content="Consulta disponibilidad y agenda atención presencial en Guayaquil o en línea.">
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
 <header class="site-header"><div class="container site-header__inner">
@@ -14,8 +14,9 @@
 <section class="agenda-hero"><div class="container"><span class="eyebrow">Una atención cercana y personalizada</span><h1>Elige un momento para tu salud.</h1><p class="lead">Consulta horarios de atención y organiza tu cita presencial en Guayaquil o en línea desde Ecuador y el exterior.</p></div></section>
 <section class="container agenda-wrap">
 <div id="modeNotice" class="notice" role="status"></div>
-<div class="agenda-progress" aria-label="Pasos de reserva"><span class="current"><b>1</b> Disponibilidad</span><span><b>2</b> Modalidad y pago</span><span><b>3</b> Confirmación</span></div>
-<div class="calendar-layout">
+<div class="agenda-progress" aria-label="Pasos de reserva"><span class="current"><b>1</b> Servicio</span><span><b>2</b> Disponibilidad</span><span><b>3</b> Pago</span><span><b>4</b> Confirmación</span></div>
+<article id="serviceStage" class="calendar-card service-stage"><h2>¿Qué atención necesitas?</h2><p class="muted">Selecciona el servicio y la modalidad antes de consultar los turnos. Los procedimientos requieren una valoración médica previa.</p><div class="service-fields"><label>Servicio<select id="servicioPaciente"><option value="">Selecciona el servicio</option><option>Consulta gastroenterológica</option><option>Endoscopía y colonoscopía (valoración)</option><option>Balón gástrico (valoración)</option><option>Nutrición y metabolismo clínico</option></select></label><label>Modalidad<select id="modalidadPaciente"><option value="">Selecciona la modalidad</option><option value="Presencial en Guayaquil">Presencial en Guayaquil</option><option value="Consulta online">En línea · Ecuador y exterior</option></select></label><label>Tipo de atención<select id="tipoConsultaPaciente"><option>Primera vez</option><option>Control</option><option>Valoración de procedimiento</option><option>Nutrición y metabolismo clínico</option></select></label></div><button class="btn btn-primary" id="checkAvailability" disabled>Ver disponibilidad</button></article>
+<div id="calendarStage" class="calendar-layout" hidden>
 <article class="calendar-card">
 <div class="cal-heading"><div><h2>Disponibilidad</h2><p class="muted">Hora de Ecuador continental (UTC−5)</p></div><button id="todayBtn" class="small-btn" type="button">Hoy</button></div>
 <div class="month-bar"><button id="prevMonth" class="icon-btn" type="button" aria-label="Mes anterior">‹</button><h3 id="monthLabel" aria-live="polite"></h3><button id="nextMonth" class="icon-btn" type="button" aria-label="Mes siguiente">›</button></div>
@@ -27,15 +28,14 @@
 <aside class="calendar-side"><article class="calendar-card booking-card">
 <h2>Tu cita</h2><p id="selectionSummary" class="booking-summary">Selecciona una fecha y un horario.</p><div id="selectionHint" class="step-hint" role="status">Primero, selecciona una fecha y una hora.</div>
 <form id="bookingForm" class="form"><fieldset id="bookingDetails" disabled>
-<label>Modalidad<select id="modalidadPaciente"><option value="Presencial en Guayaquil">Presencial en Guayaquil</option><option value="Consulta online">En línea · Ecuador y exterior</option></select></label>
-<label>Tipo de atención<select id="tipoConsultaPaciente"><option>Primera vez</option><option>Control</option><option>Valoración de procedimiento</option><option>Nutrición y metabolismo clínico</option></select></label>
+<label>Método de pago<select id="paymentMethod"><option value="">Selecciona cómo deseas pagar</option></select></label>
 <div id="patientFields"><label>Nombre completo<input id="nombrePaciente" autocomplete="name" maxlength="100" required></label><label>Correo electrónico<input id="correoPaciente" type="email" autocomplete="email" maxlength="120" required></label><label>Teléfono<input id="telefonoPaciente" type="tel" autocomplete="tel" maxlength="25" required></label><label class="consent"><input id="consentimientoPaciente" type="checkbox" required><span>Autorizo el uso de estos datos exclusivamente para gestionar mi cita y enviarme avisos. No incluyas información clínica.</span></label></div>
 <div id="paymentNote" class="payment-instruction"></div><button type="button" class="inline-help" id="instructionsBtn">Ver instrucciones de mi consulta</button></fieldset>
 <button class="btn btn-primary" id="reserveBtn" type="submit" disabled>Continuar</button>
 <p id="bookingStatus" class="status-box" role="status"></p>
 </form>
 <div id="bookingResult" hidden aria-live="polite"></div>
-</article><article class="help-card"><h3>Antes de tu cita</h3><ul class="patient-reminders"><li>Confirma tu asistencia por WhatsApp.</li><li>Si es presencial, llega 10 minutos antes y paga en el consultorio.</li><li>Si es en línea, paga por PayPal una vez verificada la disponibilidad y prepárate 10 minutos antes.</li></ul><a class="btn btn-secondary" href="https://wa.me/593980277935" target="_blank" rel="noopener noreferrer">Contactar por WhatsApp</a></article></aside>
+</article><article class="help-card"><h3>Antes de tu cita</h3><ul class="patient-reminders"><li>Confirma tu asistencia por WhatsApp.</li><li>Si es presencial, puedes pagar en efectivo en el consultorio o anticipadamente por PayPal (incluidas tarjetas cuando estén disponibles). Llega 10 minutos antes.</li><li>Si es en línea, paga por PayPal una vez verificada la disponibilidad y prepárate 10 minutos antes.</li></ul><a class="btn btn-secondary" href="https://wa.me/593980277935" target="_blank" rel="noopener noreferrer">Contactar por WhatsApp</a></article></aside>
 </div>
 </section></main>
 <dialog id="bookingDialog" class="booking-dialog" aria-labelledby="dialogTitle">
@@ -45,5 +45,5 @@
  <div id="dialogActions" class="dialog-actions"></div>
 </dialog>
 <footer class="site-footer"><div class="container footer-line"><p>Tu identidad no aparece en el calendario público.</p><a href="consulta-privada.html">Acceso profesional</a></div></footer>
-<script src="booking-config.js?v=5"></script><script src="calendar-core.js?v=5"></script><script src="calendar.js?v=5"></script>
+<script src="booking-config.js?v=6"></script><script src="calendar-core.js?v=6"></script><script src="calendar.js?v=6"></script>
 </body></html>
