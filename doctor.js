@@ -1,0 +1,31 @@
+"use strict";
+const $=id=>document.getElementById(id);
+let token="",active=false;
+const notice=$("adminNotice");
+const linkedDate=new URLSearchParams(location.search).get("date");$("adminDate").value=/^\d{4}-\d{2}-\d{2}$/.test(linkedDate||"")?linkedDate:todayEC();$("blockTime").replaceChildren(...slots.map(t=>new Option(t,t)));
+if(demo){notice.textContent="Demostración: datos completamente ficticios de esta pestaña. No es la agenda clínica real.";$("doctorLogin").hidden=true;$("demoLogin").hidden=false;$("demoLogin").onclick=()=>openPanel()}
+else if(!configured){notice.textContent="El acceso privado estará disponible después de conectar el servidor seguro. ";const a=element("a","Abrir ejemplo sin datos reales");a.href="consulta-privada.html?demo=1";notice.append(a);$("loginBtn").disabled=true}
+$("doctorLogin").onsubmit=async e=>{e.preventDefault();$("loginBtn").disabled=true;try{const data=await api("login",{key:$("doctorKey").value,pin:$("doctorPin").value});token=data.token;e.target.reset();openPanel()}catch(e){status("loginStatus",e.message,"error")}finally{$("loginBtn").disabled=false}};
+function openPanel(){active=true;$("loginCard").hidden=true;$("doctorPanel").hidden=false;loadList()}
+function logout(){active=false;const old=token;token="";$("appointmentList").replaceChildren();$("doctorPanel").hidden=true;$("loginCard").hidden=false;if(old&&!demo)api("logout",{token:old}).catch(()=>{})}
+$("logoutBtn").onclick=logout;
+$("adminDate").onchange=loadList;$("refreshBtn").onclick=loadList;
+function demoList(date){const records=demoRecords().filter(r=>r.date===date);return [...records,...(demoAvailability(date.slice(0,7))[date]||[]).filter(s=>s.status==="busy"&&!records.some(r=>r.time===s.time)).map(s=>({id:"sample-"+date+"-"+s.time,date,time:s.time,name:"Paciente ficticio",email:"ejemplo@invalid.example",phone:"0000000000",location:"Presencial en Guayaquil",type:"Control",state:"confirmed"}))]}
+async function loadList(){
+ if(!active)return;const date=$("adminDate").value, list=$("appointmentList");list.replaceChildren();$("adminStatus").textContent="Consultando…";
+ try{
+  let rows;if(demo)rows=demoList(date);else{const data=await api("adminList",{token,date});rows=data.appointments;$("blockTime").replaceChildren(...data.slots.map(t=>new Option(t,t)));if(data.testMode)notice.textContent="Entorno de prueba · Citas ficticias."}
+  if(!active||date!==$("adminDate").value)return;
+  $("adminStatus").textContent=rows.length?rows.length+" registros · "+dayLabel(date):"No hay citas registradas para esta fecha.";
+  rows.sort((a,b)=>a.time.localeCompare(b.time)).forEach(r=>{
+   const item=element("article",undefined,"appointment-item");
+   const time=element("div",r.time,"appt-time");const info=element("div");info.append(element("h3",r.state==="blocked"?"Horario bloqueado":r.name||"Reserva"),element("p",r.state==="blocked"?"No disponible para pacientes":[r.location,r.type].filter(Boolean).join(" · ")));
+   const labels={confirmed:"Confirmada",held:"Pendiente de pago",checking:"Pago en revisión",blocked:"Bloqueado",expired:"Vencida",cancelled:"Cancelada"};info.append(element("p",labels[r.state]||r.state));if(r.state!=="blocked"){info.append(element("p",r.email||""),element("p",r.phone||""));if(r.notice)info.append(element("p","Avisos: "+r.notice))}
+   item.append(time,info);
+   if(r.state==="confirmed")item.append(calendarActions(r));else if(r.state==="blocked"){const b=element("button","Desbloquear","small-btn");b.onclick=()=>changeBlock("unblock",r.time);item.append(b)}list.append(item)
+  });
+ }catch(e){$("adminStatus").textContent=e.message;if(e.message.includes("Sesión"))logout()}
+}
+async function changeBlock(action,time){const date=$("adminDate").value;try{if(demo){const records=demoRecords();if(action==="block"){if(demoAvailability(date.slice(0,7))[date]?.find(r=>r.time===time)?.status!=="free")throw Error("Horario no disponible.");saveDemo([...records,{id:crypto.randomUUID(),date,time,state:"blocked"}])}else saveDemo(records.filter(r=>!(r.state==="blocked"&&r.date===date&&r.time===time)))}else await api(action,{token,date,time});loadList()}catch(e){$("adminStatus").textContent=e.message}}
+$("blockForm").onsubmit=e=>{e.preventDefault();changeBlock("block",$("blockTime").value)};
+document.addEventListener("visibilitychange",()=>{if(!demo&&document.hidden&&active){$("appointmentList").replaceChildren()}else if(active)loadList()});

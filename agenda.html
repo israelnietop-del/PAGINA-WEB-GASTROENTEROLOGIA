@@ -1,15 +1,43 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dra. Michelle Cedeño | Agenda</title>
-    <link rel="stylesheet" href="styles.css">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agenda tu cita | Dra. Michelle Cedeño</title>
+<meta name="description" content="Consulta disponibilidad y agenda atención presencial en Guayaquil o en línea.">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
-    <header class="site-header"><div class="container site-header__inner"><a class="brand" href="index.html"><span class="brand__mark" aria-label="Símbolo médico">⚕</span><span class="brand__text"><small>Gastroenterología</small><strong>Dra. Michelle Cedeño</strong></span></a><nav class="nav"><a href="index.html">Inicio</a><a href="servicios.html">Servicios</a><a href="catalogos.html">Catálogos</a><a href="pagos.html">Pagos</a><a class="active" href="agenda.html">Agenda</a></nav></div></header>
-    <main class="page-banner page-banner--appointment"><div class="container"><span class="eyebrow">Reserva en línea</span><h1>Agenda tu cita con claridad</h1><p class="lead">Consulta horarios disponibles y recibe la confirmación de tu solicitud.</p></div></main>
-    <section class="section appointment-section"><div class="container"><div class="appointment-steps" aria-label="Pasos para reservar"><span><b>1</b> Elige fecha</span><span><b>2</b> Escoge horario</span><span><b>3</b> Confirma tus datos</span></div><div class="grid grid-2"><article class="form-card appointment-card"><span class="meta">Reserva de cita</span><h2>Selecciona tu horario</h2><form class="form" id="bookingForm"><div class="form-row"><label>Fecha<input type="date" id="fechaPaciente" required></label><label>Hora disponible<select id="horarioPaciente" required disabled><option value="">Selecciona primero una fecha</option></select></label></div><p class="availability-note" id="availabilityStatus" aria-live="polite">Selecciona una fecha para consultar los horarios disponibles.</p><div class="form-row"><label>Nombre completo<input type="text" id="nombrePaciente" autocomplete="name" placeholder="Nombre del paciente" required></label><label>Teléfono<input type="tel" id="telefonoPaciente" autocomplete="tel" placeholder="+593..." required></label></div><div class="form-row"><label>Correo<input type="email" id="correoPaciente" autocomplete="email" placeholder="correo@ejemplo.com" required></label><label>Lugar o modalidad<select id="modalidadPaciente"><option value="Presencial en Guayaquil">Presencial en Guayaquil</option><option value="Consulta online">Consulta online</option></select></label></div><div class="form-row"><label>Motivo principal<input type="text" id="motivoPaciente" placeholder="Ej. dolor abdominal" required></label><label>Tipo de consulta<select id="tipoConsultaPaciente"><option>Primera vez</option><option>Control</option><option>Procedimiento / endoscopia</option><option>Nutrición, metabolismo o GLP1</option></select></label></div><label class="consent"><input type="checkbox" id="consentimientoPaciente" required><span>Autorizo el uso de mis datos para gestionar esta cita y recibir confirmaciones.</span></label><button class="btn btn-primary" type="submit">Solicitar cita</button><div class="status-box" id="bookingStatus" aria-live="polite"></div></form></article><aside class="appointment-aside"><article class="info-card appointment-info-card"><span class="meta">Atención médica</span><h2>Tu tiempo es importante</h2><p>Los horarios ocupados no se muestran. Al reservar, tu cita queda registrada en el calendario de atención y en el respaldo administrativo.</p><div class="appointment-highlight"><span>✦</span><p><strong>Confirmación organizada</strong><br>Recibirás respuesta al correo indicado.</p></div></article><article class="info-card contact-card"><h3>¿Necesitas ayuda?</h3><p>Si no encuentras un horario adecuado, contáctanos por WhatsApp.</p><a class="btn btn-secondary" href="https://wa.me/593980277935" target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a></article></aside></div></div></section>
-    <footer class="site-footer"><div class="container"><p>Tu información se utiliza exclusivamente para gestionar tu cita.</p></div></footer><script src="site.js"></script>
-</body>
-</html>
+<header class="site-header"><div class="container site-header__inner">
+<a class="brand" href="index.html"><span class="brand__mark" aria-hidden="true">MC</span><span class="brand__text"><small>Gastroenterología</small><strong>Dra. Michelle Cedeño</strong></span></a>
+<nav class="nav" aria-label="Navegación principal"><a href="index.html">Inicio</a><a href="servicios.html">Servicios</a><a href="catalogos.html">Catálogos</a><a class="active" href="agenda.html">Agenda</a></nav></div></header>
+<main>
+<section class="agenda-hero"><div class="container"><span class="eyebrow">Una atención cercana y personalizada</span><h1>Elige un momento para tu salud.</h1><p class="lead">Reserva tu consulta presencial en Guayaquil o en línea desde Ecuador y el exterior.</p></div></section>
+<section class="container agenda-wrap">
+<div id="modeNotice" class="notice" role="status"></div>
+<div class="agenda-progress" aria-label="Pasos de reserva"><span class="current"><b>1</b> Fecha y hora</span><span><b>2</b> Tus datos</span><span><b>3</b> Confirmación</span></div>
+<div class="calendar-layout">
+<article class="calendar-card">
+<div class="cal-heading"><div><h2>Disponibilidad</h2><p class="muted">Hora de Ecuador continental (UTC−5)</p></div><button id="todayBtn" class="small-btn" type="button">Hoy</button></div>
+<div class="month-bar"><button id="prevMonth" class="icon-btn" type="button" aria-label="Mes anterior">‹</button><h3 id="monthLabel" aria-live="polite"></h3><button id="nextMonth" class="icon-btn" type="button" aria-label="Mes siguiente">›</button></div>
+<div class="calendar-week" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
+<div id="calendarDays" class="calendar-days"></div>
+<div class="calendar-legend"><span><i class="dot free"></i> Disponible</span><span><i class="dot busy"></i> Ocupado</span><span><i class="dot off"></i> No disponible</span></div>
+<div class="slots-section"><h3 id="selectedDate">Selecciona una fecha</h3><p id="availabilityStatus" class="muted" aria-live="polite"></p><div id="timeSlots" class="time-grid"></div></div>
+</article>
+<aside class="calendar-side"><article class="calendar-card booking-card">
+<h2>Tu reserva</h2><p id="selectionSummary" class="booking-summary">Selecciona una fecha y un horario.</p>
+<form id="bookingForm" class="form">
+<label>Modalidad<select id="modalidadPaciente"><option value="Presencial en Guayaquil">Presencial en Guayaquil</option><option value="Consulta online">En línea · Ecuador y exterior</option></select></label>
+<label>Tipo de atención<select id="tipoConsultaPaciente"><option>Primera vez</option><option>Control</option><option>Valoración de procedimiento</option><option>Nutrición y metabolismo clínico</option></select></label>
+<div id="patientFields"><label>Nombre completo<input id="nombrePaciente" autocomplete="name" maxlength="100" required></label><label>Correo electrónico<input id="correoPaciente" type="email" autocomplete="email" maxlength="120" required></label><label>Teléfono<input id="telefonoPaciente" type="tel" autocomplete="tel" maxlength="25" required></label><label class="consent"><input id="consentimientoPaciente" type="checkbox" required><span>Autorizo el uso de estos datos exclusivamente para gestionar mi cita y enviarme avisos. No incluyas información clínica.</span></label></div>
+<p id="paymentNote" class="muted"></p>
+<button class="btn btn-primary" id="reserveBtn" type="submit" disabled>Continuar con la reserva</button>
+<p id="bookingStatus" class="status-box" role="status"></p>
+</form>
+<div id="bookingResult" hidden></div>
+</article><article class="help-card"><h3>¿Necesitas ayuda?</h3><p>Consulta directamente con la doctora si tienes dudas sobre los horarios o la modalidad.</p><a class="btn btn-secondary" href="https://wa.me/593980277935" target="_blank" rel="noopener noreferrer">Contactar por WhatsApp</a></article></aside>
+</div>
+</section></main>
+<footer class="site-footer"><div class="container footer-line"><p>Tu identidad no aparece en el calendario público.</p><a href="consulta-privada.html">Acceso profesional</a></div></footer>
+<script src="booking-config.js?v=4"></script><script src="calendar-core.js?v=4"></script><script src="calendar.js?v=4"></script>
+</body></html>
