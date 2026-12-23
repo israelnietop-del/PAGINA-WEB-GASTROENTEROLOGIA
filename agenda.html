@@ -23,7 +23,7 @@
 <div class="calendar-week" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
 <div id="calendarDays" class="calendar-days"></div>
 <div class="calendar-legend" id="liveLegend"><span><i class="dot free"></i> Disponible</span><span><i class="dot busy"></i> Ocupado</span><span><i class="dot off"></i> No disponible</span></div>
-<div id="manualLegend" class="calendar-legend" hidden><span><i class="dot off"></i> Horario por consultar con la doctora</span></div><div class="slots-section"><h3 id="selectedDate">Selecciona una fecha</h3><p id="availabilityStatus" class="muted" aria-live="polite"></p><div id="timeSlots" class="time-grid"></div><div id="preferredTimeWrap" hidden><label class="preference-label" for="preferredTime">Hora de preferencia (hora Ecuador)</label><input id="preferredTime" type="time" step="900" aria-describedby="availabilityStatus"><p class="muted">Es una preferencia, no una reserva. La disponibilidad se confirma directamente con el consultorio.</p></div></div>
+<div id="manualLegend" class="calendar-legend" hidden><span><i class="dot off"></i> Hora de preferencia · pendiente de validar</span></div><div class="slots-section"><h3 id="selectedDate">Selecciona una fecha</h3><p id="availabilityStatus" class="muted" aria-live="polite"></p><div id="timeSlots" class="time-grid"></div><div id="preferredTimeWrap" hidden><label class="preference-label" for="preferredTime">Hora de preferencia (hora Ecuador)</label><input id="preferredTime" type="time" step="900" aria-describedby="availabilityStatus"><p class="muted">Es una preferencia, no una reserva. La disponibilidad se valida antes de confirmar la cita.</p></div></div>
 </article>
 <aside class="calendar-side"><article class="calendar-card booking-card">
 <h2>Tu cita</h2><p id="selectionSummary" class="booking-summary">Selecciona una fecha y un horario.</p><div id="selectionHint" class="step-hint" role="status">Primero, selecciona una fecha y una hora.</div>
@@ -45,5 +45,5 @@
  <div id="dialogActions" class="dialog-actions"></div>
 </dialog>
 <footer class="site-footer"><div class="container footer-line"><p>Tu identidad no aparece en el calendario público.</p><a href="consulta-privada.html">Acceso profesional</a></div></footer>
-<script src="booking-config.js?v=6"></script><script src="calendar-core.js?v=6"></script><script src="calendar.js?v=7"></script>
+<script src="booking-config.js?v=8"></script><script src="calendar-core.js?v=6"></script><script src="calendar.js?v=8"></script>
 </body></html>

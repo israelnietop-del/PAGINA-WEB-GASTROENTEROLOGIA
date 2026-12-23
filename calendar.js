@@ -9,6 +9,11 @@ function method(){return $("paymentMethod").value}
 function cashMode(){return method()==="cash"}
 function methodEnabled(){return demo||connected&&(cashMode()?paymentSettings.cashEnabled:onlineMode()?paymentSettings.onlineEnabled:paymentSettings.inPersonEnabled)}
 function isAssisted(){return !demo&&(isManual()||!methodEnabled())}
+function hostedURL(){try{const u=new URL(window.PAYPAL_HOSTED_URL||"");return u.protocol==="https:"&&u.hostname==="www.paypal.com"&&/^\/ncp\/payment\/[A-Za-z0-9]+$/.test(u.pathname)&&!u.search&&!u.hash?u.href:""}catch{return ""}}
+function hostedPrice(location){const p=window.PAYPAL_HOSTED_PRICES?.[location==="Consulta online"?"online":"inPerson"]||"";return /^\d{1,5}\.\d{2}$/.test(p)&&Number(p)>0?p:""}
+function useHosted(){return !demo&&!configured&&!cashMode()&&Boolean(hostedURL())}
+function useServerHosted(){return !demo&&connected&&!cashMode()&&!methodEnabled()&&Boolean(onlineMode()?paymentSettings.hostedOnlineEnabled:paymentSettings.hostedInPersonEnabled)}
+function isHosted(){return useHosted()||useServerHosted()}
 function methodOptions(){const old=method(),options=[new Option("Selecciona cómo deseas pagar",""),new Option("PayPal","paypal"),new Option("Tarjeta de débito o crédito mediante PayPal","card")];if(!onlineMode())options.push(new Option("Efectivo en el consultorio","cash"));$("paymentMethod").replaceChildren(...options);if(options.some(o=>o.value===old))$("paymentMethod").value=old}
 const serviceFields=[$("servicioPaciente"),$("modalidadPaciente"),$("tipoConsultaPaciente")];
 function updateService(){if(submitting||finished||pendingDemo)return;generation++;started=false;selected="";selectedTime="";availability={};$("calendarStage").hidden=true;$("checkAvailability").disabled=!$("servicioPaciente").value||!$("modalidadPaciente").value;methodOptions();document.querySelectorAll(".agenda-progress span").forEach((s,i)=>s.classList.toggle("current",i===0));}
@@ -19,7 +24,7 @@ function setNotice(text){mode.textContent=text;mode.hidden=!text}
 function updateStatus(){
  if(demo){setNotice("Demostración · Citas ficticias compartidas entre pestañas de este navegador; sin cobros ni mensajes.");const link=element("a"," Ver agenda privada de ejemplo.");link.href="consulta-privada.html?demo=1";mode.append(link)}
  else if(loading)setNotice("Consultando la disponibilidad del consultorio…");
- else if(!connected)setNotice("Solicitud asistida por WhatsApp. Por ahora el consultorio debe verificar la disponibilidad y proporcionar el enlace de pago; esta solicitud no reserva ni cobra automáticamente.");
+ else if(!connected)setNotice(!configured&&hostedURL()?"Pago mediante enlace PayPal. Elige fecha y hora de preferencia; aún no hay disponibilidad compartida. Después del pago, envía el comprobante al consultorio. La cita queda pendiente hasta validar el pago y el horario.":"La disponibilidad no está conectada. Solicita atención por WhatsApp; no se realizará ningún cobro automáticamente.");
  else if(paymentSettings.testMode)setNotice("Entorno de prueba · Sin pagos reales ni avisos.");
  else setNotice("");
 }
@@ -29,19 +34,19 @@ function canChoose(){return !loading&&Boolean(selectedTime)&&Boolean(selected)&&
 function updateSummary(){
  const chosen=canChoose(),online=onlineMode(),assisted=isAssisted(),cash=cashMode(),hasMethod=Boolean(method());
  $("selectionSummary").textContent=selected?(dayLabel(selected)+(selectedTime?" · "+selectedTime:" · Elige una hora")):"Selecciona una fecha y un horario.";
- $("selectionHint").textContent=chosen?(isManual()?"Preferencia seleccionada. Elige el método de pago y consulta disponibilidad.":"Horario libre consultado. Elige cómo pagar."):"Primero, selecciona una fecha y una hora.";
+ $("selectionHint").textContent=chosen?(isManual()?"Preferencia seleccionada. Elige tu método de pago.":"Horario libre consultado. Elige cómo pagar."):"Primero, selecciona una fecha y una hora.";
  $("selectionHint").hidden=finished;
  $("bookingDetails").disabled=!chosen||submitting;
- fieldsVisible(!demo&&!paymentSettings.testMode&&!assisted&&chosen&&hasMethod);
+ fieldsVisible(!demo&&!paymentSettings.testMode&&(!assisted||useServerHosted())&&chosen&&hasMethod);
  let title="Selecciona el método de pago",copy="Paga después de elegir un turno. La agenda no solicita datos de tu tarjeta.";
  if(hasMethod){
   if(cash){title="Efectivo en consultorio";copy=assisted?"Solicita el horario por WhatsApp. Paga en efectivo en el consultorio y llega 10 minutos antes.":"La reserva bloquea el horario y queda pendiente de pago. Llega 10 minutos antes y paga en el consultorio."}
-  else{title=method()==="card"?"Tarjeta de débito o crédito vía PayPal":"Pago por PayPal";const price=online?paymentSettings.onlinePrice:paymentSettings.inPersonPrice;copy=demo?"Importe ficticio: USD "+(online?"40.00":"50.00")+". No se cobrará dinero real.":assisted?"Consulta disponibilidad y solicita el enlace de pago al consultorio.":("Total anticipado: USD "+price+". La cita se registra automáticamente al verificar el pago.");if(method()==="card")copy+=" La opción de tarjeta depende de la disponibilidad de PayPal."}
+  else{title=method()==="card"?"Tarjeta de débito o crédito vía PayPal":"Pago por PayPal";const price=online?paymentSettings.onlinePrice:paymentSettings.inPersonPrice;copy=demo?"Importe ficticio: USD "+(online?"40.00":"50.00")+". No se cobrará dinero real.":isHosted()?((useServerHosted()?price:hostedPrice($("modalidadPaciente").value))?"Importe de la consulta: USD "+(useServerHosted()?price:hostedPrice($("modalidadPaciente").value))+". ":"Utiliza únicamente el importe oficial ya acordado. Si no lo conoces, no pagues todavía. ")+"Abre PayPal y vuelve a esta página para enviar el comprobante. "+(useServerHosted()?"El horario queda retenido mientras pagas.":"La hora elegida es una preferencia, no una reserva confirmada."):assisted?"El pago electrónico no está disponible; contacta al consultorio.":("Total anticipado: USD "+price+". La cita se registra automáticamente al verificar el pago.");if(method()==="card")copy+=" La opción de tarjeta depende de la disponibilidad de PayPal."}
  }
  $("paymentNote").replaceChildren(element("strong",title),element("p",copy));
  $("reserveBtn").disabled=!chosen||!hasMethod||submitting||finished;
  if(hasMethod&&cash&&!assisted){const price=demo?"50.00":paymentSettings.inPersonPrice;copy="Importe "+(demo?"ficticio ":"")+"USD "+price+". "+copy;$("paymentNote").replaceChildren(element("strong",title),element("p",copy))}
- $("reserveBtn").textContent=assisted?"Solicitar cita por WhatsApp":cash?"Reservar cita":demo?"Continuar al pago de prueba":"Reservar y pagar";
+ $("reserveBtn").textContent=isHosted()?"Ir al pago":assisted?(cash?"Solicitar reserva en efectivo":"Solicitar cita por WhatsApp"):cash?"Reservar cita":demo?"Ir al pago de prueba":"Ir al pago";
  document.querySelectorAll(".agenda-progress span").forEach((s,i)=>s.classList.toggle("current",i===(finished?3:!started?0:chosen?2:1)));
 
 }
@@ -59,7 +64,7 @@ function render(){
  $("selectedDate").textContent=selected?dayLabel(selected):"Selecciona una fecha";
  const times=$("timeSlots");times.replaceChildren();const list=availability[selected]||[];
  $("preferredTimeWrap").hidden=loading||!isManual()||!selected; $("preferredTime").disabled=finished||loading||!isManual()||!selected;
- $("availabilityStatus").textContent=loading?"Consultando disponibilidad…":!selected?"Selecciona el día que prefieres.":isManual()?"Indica la hora que deseas consultar. Ningún horario se muestra como libre sin confirmación.":!list.length?"No hay horarios publicados para esta fecha.":list.some(s=>s.status==="free")?"Los horarios libres se pueden seleccionar; los ocupados están bloqueados.":"No quedan horarios libres para esta fecha.";
+ $("availabilityStatus").textContent=loading?"Consultando disponibilidad…":!selected?"Selecciona el día que prefieres.":isManual()?"Indica la hora que prefieres. La disponibilidad real requiere validación; no se muestra ningún turno como libre.":!list.length?"No hay horarios publicados para esta fecha.":list.some(s=>s.status==="free")?"Los horarios libres se pueden seleccionar; los ocupados están bloqueados.":"No quedan horarios libres para esta fecha.";
  for(const s of list){const b=element("button",s.time,"time-slot");b.type="button";if(s.status!=="free"||finished||pendingDemo||submitting){b.disabled=true}b.append(element("small",s.status==="busy"?"Ocupado":s.status==="free"?"Disponible":"No disponible"));if(s.status==="free")b.onclick=()=>{if(pendingDemo||submitting||finished)return;selectedTime=s.time;render()};if(s.time===selectedTime)b.classList.add("selected");b.setAttribute("aria-pressed",String(s.time===selectedTime));times.append(b)}
  updateSummary();
 }
@@ -88,7 +93,7 @@ function showDialog(title,summary,body,actions){
 function closeDialog(){if(dialog.open)dialog.close()}
 $("dialogClose").onclick=closeDialog;
 function actionButton(label,fn,secondary=false){const b=element("button",label,"btn "+(secondary?"btn-secondary":"btn-primary"));b.type="button";b.onclick=fn;return b}
-$("instructionsBtn").onclick=()=>showDialog(onlineMode()?"Consulta en línea":"Consulta presencial",null,[instructionList(cashMode(),isAssisted())],[actionButton("Entendido",closeDialog)]);
+$("instructionsBtn").onclick=()=>showDialog(onlineMode()?"Consulta en línea":"Consulta presencial",null,isHosted()?[element("p","Abre PayPal, paga únicamente el importe oficial y vuelve a esta página. Introduce la referencia y adjunta el comprobante por WhatsApp. La cita se registra al validar el pago y el horario.")]:[instructionList(cashMode(),isAssisted())],[actionButton("Entendido",closeDialog)]);
 function requestMessage(r){return "Hola, doctora. Me gustaría consultar disponibilidad para "+(r.location==="Consulta online"?"una consulta en línea":"una cita presencial en Guayaquil")+" el "+dayLabel(r.date)+" a las "+r.time+" (hora Ecuador). Servicio solicitado: "+r.service+". "+(r.paymentMethod==="cash"?"Si está disponible, quisiera reservar y pagar en efectivo en el consultorio. Llegaré 10 minutos antes.":"Si el horario está disponible, ¿podría indicarme el valor y enviarme el enlace de PayPal para confirmar la cita?"+(r.paymentMethod==="card"?" Deseo pagar con tarjeta de débito o crédito, si está disponible.":""))+" Muchas gracias."}
 function showResult(r){
  finished=true;serviceFields.forEach(e=>e.disabled=true);$("checkAvailability").disabled=true;form.hidden=true;result.hidden=false;
@@ -105,11 +110,30 @@ function showResult(r){
  $("selectionSummary").textContent=dayLabel(r.date)+" · "+r.time;document.querySelectorAll(".agenda-progress span").forEach((s,i)=>s.classList.toggle("current",i===3));
  closeDialog();result.scrollIntoView({behavior:"smooth",block:"start"});
 }
+const HOSTED_KEY="gastro-hosted-checkout-v1";
+function hostedMessage(r,reference){return "Hola, doctora. Envío mi comprobante de pago para solicitar el registro de mi cita.\nServicio: "+r.service+"\nModalidad: "+r.location+"\nFecha: "+dayLabel(r.date)+"\nHora: "+r.time+" (Ecuador)\nMétodo: "+(r.paymentMethod==="card"?"Tarjeta vía PayPal":"PayPal")+"\nCódigo de solicitud: "+r.id+(reference?"\nReferencia de pago: "+reference:"")+"\nAdjunto el comprobante para que se verifiquen el pago y el horario. Gracias."}
+function hostedCheckout(r,openPayment=false){
+ const safeURL=new URL(r.approvalUrl);if(safeURL.protocol!=="https:"||!["www.paypal.com","www.sandbox.paypal.com"].includes(safeURL.hostname)||!/^\/ncp\/payment\/[A-Za-z0-9]+$/.test(safeURL.pathname)||safeURL.search||safeURL.hash)throw Error("Enlace de pago no válido.");
+ closeDialog();finished=true;started=true;calendarStageOpen();serviceFields.forEach(e=>e.disabled=true);$("checkAvailability").disabled=true;form.hidden=true;result.hidden=false;
+ selected=r.date;selectedTime=r.time;month=r.date.slice(0,7);if(r.server&&availability[r.date]){const slot=availability[r.date].find(s=>s.time===r.time);if(slot)slot.status="busy"}render();$("selectionSummary").textContent=dayLabel(r.date)+" · "+r.time;document.querySelectorAll(".agenda-progress span").forEach((s,i)=>s.classList.toggle("current",i===3));
+ const amount=r.price?"Total: USD "+r.price:"Importe oficial acordado con el consultorio";
+ result.replaceChildren(element("h3","Completa tu pago y envía el comprobante"),element("p",dayLabel(r.date)+" · "+r.time+" · "+r.location),element("p",r.service),element("strong",amount),element("p",r.server?"Tu turno está retenido temporalmente. El comprobante queda pendiente de validación.":"La hora elegida todavía no es una reserva. El consultorio debe validar el pago y confirmar disponibilidad. Si no conoces el valor oficial, no realices un pago."));
+ const link=element("a","Abrir PayPal","btn btn-secondary");link.href=r.approvalUrl;link.target="_blank";link.rel="noopener noreferrer";link.referrerPolicy="no-referrer";result.append(link);
+ const proof=element("form",undefined,"form");const label=element("label","Referencia de transacción PayPal");const input=element("input");input.type="text";input.maxLength=80;input.autocomplete="off";input.placeholder="Ej. referencia del comprobante";input.required=!!r.server;label.append(input);const hint=element("p","Después de pagar, abre WhatsApp y adjunta la captura o PDF del comprobante antes de enviarlo.");const button=element("button","Enviar comprobante por WhatsApp","btn btn-primary");button.type="submit";const info=element("p","","status-box");proof.append(label,hint,button,info);result.append(proof);
+ const go=()=>{info.textContent="WhatsApp abrirá el mensaje; adjunta el comprobante antes de enviarlo. La cita aún no está confirmada.";location.assign(WA+"?text="+encodeURIComponent(hostedMessage(r,input.value.trim())))};
+ proof.onsubmit=async e=>{e.preventDefault();if(submitting)return;const ref=input.value.trim();if(ref&&!/^[A-Za-z0-9 ._-]{5,80}$/.test(ref)){info.textContent="Introduce una referencia de transacción válida.";return}if(!r.server){go();return}submitting=true;button.disabled=true;info.textContent="Registrando referencia…";try{const v=await api("reportHostedPayment",{id:r.id,token:r.token,reference:ref});info.textContent="Comprobante reportado. El turno queda pendiente de validación; adjunta el comprobante por WhatsApp.";const wa=whatsAppLink(hostedMessage(r,ref),"Abrir WhatsApp y adjuntar comprobante");proof.replaceChildren(info,wa);try{sessionStorage.removeItem(HOSTED_KEY)}catch{}}catch(e){info.textContent=e.message+" No realices otro pago.";button.disabled=false;const fallback=whatsAppLink(hostedMessage(r,ref),"Enviar comprobante al consultorio");result.append(fallback)}finally{submitting=false}};
+ result.append(element("p","Si ya pagaste, no vuelvas a pagar. Envía tu comprobante y espera la validación.", "muted"));const back=element("a","Volver al calendario","btn btn-secondary");back.href="agenda.html";back.onclick=()=>{try{sessionStorage.removeItem(HOSTED_KEY)}catch{}};result.append(back);result.scrollIntoView({behavior:"smooth",block:"start"});
+ if(openPayment)window.open(r.approvalUrl,"_blank","noopener,noreferrer");
+}
+function calendarStageOpen(){$("calendarStage").hidden=false;}
+function saveHosted(r){try{sessionStorage.setItem(HOSTED_KEY,JSON.stringify(r))}catch{}}
+function startHosted(r){const data={...r,id:"SOL-"+crypto.randomUUID(),approvalUrl:hostedURL(),price:hostedPrice(r.location),server:false};saveHosted(data);hostedCheckout(data,true)}
+function restoreHosted(){if(demo||new URLSearchParams(location.search).has("checkout"))return;try{const r=JSON.parse(sessionStorage.getItem(HOSTED_KEY)||"null");if(!r||!r.approvalUrl||!r.date||!r.time||!r.id)return;const u=new URL(r.approvalUrl);if(u.protocol!=="https:"||!["www.paypal.com","www.sandbox.paypal.com"].includes(u.hostname))return;for(const [id,value] of [["servicioPaciente",r.service],["modalidadPaciente",r.location],["tipoConsultaPaciente",r.type]])$(id).value=value;hostedCheckout(r,false)}catch{}}
 function assistedFlow(r){
  // Sin backend no hay reserva ni pago verificable: enviar al chat, sin modal adicional.
  const link=WA+"?text="+encodeURIComponent(requestMessage(r));location.assign(link);
 }
-async function submitReservation(payload){
+async function submitReservation(payload,paymentTab=null){
  closeDialog();submitting=true;serviceFields.forEach(e=>e.disabled=true);$("checkAvailability").disabled=true;updateSummary();status("bookingStatus","Procesando…");
  try{
   if(demo){
@@ -124,19 +148,21 @@ async function submitReservation(payload){
    }else showResult(r)
    return
   }
-  const data=await api("reserve",payload);if(["confirmed","cash_pending"].includes(data.state)){showResult(data.appointment);return}
-  sessionStorage.setItem("checkout-reservation",JSON.stringify({id:data.id,token:data.token}));
+  const data=await api("reserve",payload);if(["confirmed","cash_pending"].includes(data.state)){if(paymentTab&&!paymentTab.closed)paymentTab.close();showResult(data.appointment);return}
+  if(data.state==="hosted_held"){const r={id:data.id,token:data.token,date:payload.date,time:payload.time,location:payload.location,service:payload.service,type:payload.type,paymentMethod:payload.paymentMethod,price:data.price,approvalUrl:data.approvalUrl,server:true};saveHosted(r);hostedCheckout(r,false);if(paymentTab&&!paymentTab.closed)paymentTab.location.assign(r.approvalUrl);return}
+  if(paymentTab&&!paymentTab.closed)paymentTab.close();sessionStorage.setItem("checkout-reservation",JSON.stringify({id:data.id,token:data.token}));
   if(!data.approvalUrl)throw Error("No se pudo iniciar PayPal.");
   const url=new URL(data.approvalUrl);if(url.protocol!=="https:"||!["www.paypal.com","www.sandbox.paypal.com"].includes(url.hostname))throw Error("Enlace de pago no válido.");
   location.assign(url.href);
- }catch(e){status("bookingStatus",e.message,"error");await load()}finally{submitting=false;if(!finished&&!pendingDemo){serviceFields.forEach(e=>e.disabled=false);$("checkAvailability").disabled=false;updateSummary()}}
+ }catch(e){if(paymentTab&&!paymentTab.closed)paymentTab.close();status("bookingStatus",e.message,"error");await load()}finally{submitting=false;if(!finished&&!pendingDemo){serviceFields.forEach(e=>e.disabled=false);$("checkAvailability").disabled=false;updateSummary()}}
 }
 form.onsubmit=e=>{
  e.preventDefault();if(submitting||!canChoose()||!method()||finished)return;
  const payload={date:selected,time:selectedTime,location:$("modalidadPaciente").value,type:$("tipoConsultaPaciente").value,service:$("servicioPaciente").value,paymentMethod:method()};
- if(isAssisted()){assistedFlow(payload);return}
+ if(useHosted()){startHosted(payload);return}
+ if(isAssisted()&&!useServerHosted()){assistedFlow(payload);return}
  Object.assign(payload,{name:$("nombrePaciente").value.trim(),email:$("correoPaciente").value.trim(),phone:$("telefonoPaciente").value.trim(),consent:paymentSettings.testMode||$("consentimientoPaciente").checked});
- submitReservation(payload);
+ let paymentTab=null;if(useServerHosted()){paymentTab=window.open("about:blank","_blank");if(paymentTab)paymentTab.opener=null}submitReservation(payload,paymentTab);
 };
 async function checkoutReturn(){
  const q=new URLSearchParams(location.search),action=q.get("checkout");if(!action||demo||!configured)return;
@@ -159,3 +185,5 @@ async function refreshAvailability(){
 setInterval(refreshAvailability,30000);window.addEventListener("focus",refreshAvailability);
 window.addEventListener("storage",e=>{if(demo&&e.key===DEMO_KEY&&started&&!finished){availability=demoAvailability(month);if(!pendingDemo&&selectedTime&&!availability[selected]?.some(x=>x.time===selectedTime&&x.status==="free"))selectedTime="";render()}});
 updateService();updateStatus();if(new URLSearchParams(location.search).has("checkout"))load().then(checkoutReturn);
+
+restoreHosted();
